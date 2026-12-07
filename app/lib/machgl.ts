@@ -13,6 +13,25 @@
 
 export const MACHGL_SCRIPT_BASE = "https://cdn.geolonia.com/machgl/main/";
 
+/**
+ * Subresource Integrity hash of the reviewed MachGL bundle.
+ *
+ * MachGL is only distributed through the mutable `main` channel above, so
+ * the script is pinned to the exact bytes reviewed on 2026-12-08
+ * (embedVersion 0.1.1, Last-Modified 2026-12-02, 749,763 bytes). The CDN
+ * answers CORS requests with `Access-Control-Allow-Origin: *`, so the
+ * browser can enforce the hash on the cross-origin script. When Geolonia
+ * ships an update, MachGL stops loading (the view shows its error panel)
+ * until the new bundle has been reviewed and this hash is updated.
+ */
+export const MACHGL_SCRIPT_INTEGRITY =
+  "sha384-m3hdsS20CYeaToN9Mli6FjYOqJuLA7XY3JSfClZYlV/OC5mHoqClHe1evL/zm7AU";
+
+/** Normalize an API key from configuration: surrounding whitespace is not part of the key. */
+export function normalizeApiKey(value: string): string {
+  return value.trim();
+}
+
 /** Build the MachGL CDN script URL, with the API key when one is configured. */
 export function buildMachglScriptUrl(apiKey: string): string {
   const key = apiKey.trim();

@@ -57,6 +57,12 @@ MachGL is loaded from Geolonia's CDN at runtime; it is not bundled. Its basemaps
 the Geolonia styles `geolonia/basic-v2` and `geolonia/gsi`, plus `geolonia/toranomon`,
 which renders PLATEAU 3D buildings pitched at 67°.
 
+The CDN only offers a mutable `main` channel, so the loader pins the script with a
+Subresource Integrity hash (`MACHGL_SCRIPT_INTEGRITY` in `app/lib/machgl.ts`) to the
+reviewed bundle. If Geolonia ships an update, MachGL stops loading and shows its error
+panel until the new bundle is reviewed and the hash is updated:
+`curl -s https://cdn.geolonia.com/machgl/main/ | openssl dgst -sha384 -binary | openssl base64 -A`.
+
 Geolonia-hosted styles require a Geolonia API key. Set `NEXT_PUBLIC_GEOLONIA_API_KEY`
 in `.env.local` for local development, or as the repository secret
 `NEXT_PUBLIC_GEOLONIA_API_KEY` for GitHub Actions / GitHub Pages builds. Without a key

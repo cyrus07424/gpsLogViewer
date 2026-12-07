@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  buildMachglScriptUrl, MACHGL_BASEMAPS, MACHGL_SCRIPT_BASE, resolveMachglBasemap,
+  buildMachglScriptUrl, MACHGL_BASEMAPS, MACHGL_SCRIPT_BASE, MACHGL_SCRIPT_INTEGRITY,
+  normalizeApiKey, resolveMachglBasemap,
 } from "../app/lib/machgl.ts";
 
 test("MachGL script URL follows the CDN pattern from the release announcement", () => {
@@ -15,6 +16,20 @@ test("MachGL script URL follows the CDN pattern from the release announcement", 
   assert.equal(
     buildMachglScriptUrl("a b&c"),
     "https://cdn.geolonia.com/machgl/main/?geolonia-api-key=a%20b%26c",
+  );
+});
+
+test("MachGL script is pinned to the reviewed bundle by an SRI hash", () => {
+  assert.match(MACHGL_SCRIPT_INTEGRITY, /^sha384-[A-Za-z0-9+/]{64}$/);
+});
+
+test("API keys are normalized so whitespace-only values count as missing", () => {
+  assert.equal(normalizeApiKey(""), "");
+  assert.equal(normalizeApiKey("  \n\t "), "");
+  assert.equal(normalizeApiKey("  abc123 \n"), "abc123");
+  assert.equal(
+    buildMachglScriptUrl(normalizeApiKey("  abc123 ")),
+    "https://cdn.geolonia.com/machgl/main/?geolonia-api-key=abc123",
   );
 });
 

@@ -9,7 +9,8 @@ import {
 } from "../lib/mapUtils";
 import type { Translations } from "../lib/i18n";
 import {
-  buildMachglScriptUrl, resolveMachglBasemap, type MachglBasemapId,
+  buildMachglScriptUrl, MACHGL_SCRIPT_INTEGRITY, normalizeApiKey,
+  resolveMachglBasemap, type MachglBasemapId,
 } from "../lib/machgl";
 
 type UiLabels = Pick<Translations,
@@ -17,7 +18,7 @@ type UiLabels = Pick<Translations,
   | "mapLoadError" | "machglApiKeyRequired"
 >;
 
-const GEOLONIA_API_KEY = process.env.NEXT_PUBLIC_GEOLONIA_API_KEY ?? "";
+const GEOLONIA_API_KEY = normalizeApiKey(process.env.NEXT_PUBLIC_GEOLONIA_API_KEY ?? "");
 
 /**
  * Minimal structural view of the MachGL runtime.
@@ -39,6 +40,7 @@ interface MachglMap {
   addSource(id: string, source: unknown): void;
   getSource(id: string): { setData(data: unknown): void } | undefined;
   addLayer(layer: unknown): void;
+  getLayer(id: string): unknown;
   setStyle(style: string, options?: { diff: boolean }): void;
   setBearing(bearing: number): void;
   easeTo(options: { pitch: number }): void;
@@ -79,6 +81,10 @@ function loadMachgl(): Promise<MachglNamespace> {
     const script = document.createElement("script");
     script.id = "machgl-script";
     script.src = buildMachglScriptUrl(GEOLONIA_API_KEY);
+    // Execute only the reviewed bundle: if Geolonia replaces the CDN
+    // response, the integrity check fails and the script never runs.
+    script.integrity = MACHGL_SCRIPT_INTEGRITY;
+    script.crossOrigin = "anonymous";
     script.async = true;
     script.onload = () => {
       const started = Date.now();
@@ -224,6 +230,11 @@ export default function MachGLView({
 
   useEffect(() => {
     if (!map || !namespace) return;
+    // Layer-scoped listeners require the layer to exist: `track-hover` is
+    // (re)added by the style.load handler, which bumps styleRevision, so
+    // this effect re-runs after every style replacement. Registering
+    // against a style that is still loading would throw.
+    if (!map.getLayer("track-hover")) return;
     const Popup = namespace.Popup ?? maplibregl.Popup;
     const popup = new Popup({ closeButton: false, closeOnClick: false, offset: 12 });
     const move = (event: maplibregl.MapLayerMouseEvent) => {
@@ -244,7 +255,7 @@ export default function MachGLView({
       map.off("mouseleave", "track-hover", leave);
       popup.remove();
     };
-  }, [map, namespace, points, labels]);
+  }, [map, namespace, points, labels, styleRevision]);
 
   useEffect(() => {
     if (!map || !namespace || points.length === 0) return;
