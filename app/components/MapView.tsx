@@ -148,11 +148,12 @@ export default function MapView({ points, colorBySpeed, seekPoint, seekIndex, ma
     };
 
     baseLayers.OpenStreetMap.addTo(map);
-    // Place in top-right and push it below the sidebar toggle button area.
+    // Place in top-right, just below the map engine switcher (the panel
+    // toggle that used to sit between them moved to the top-left).
     const layersControl = L.control.layers(baseLayers, {}, { position: "topright", collapsed: true }).addTo(map);
     const layersControlEl = layersControl.getContainer();
     if (layersControlEl) {
-      layersControlEl.style.marginTop = "112px";
+      layersControlEl.style.marginTop = "64px";
     }
 
     // Load Google Maps Satellite layer when an API key is configured.
