@@ -48,3 +48,12 @@ body {
 .seekbar-visible .maplibregl-ctrl-bottom-right {
   padding-bottom: 52px;
 }
+
+/* On narrow screens the panel toggle's fallback spot is the top-right
+   (the 68–108px band), so push the Leaflet layers control below it.
+   Its usual offset is set inline by MapView, hence !important. */
+@media (max-width: 640px) {
+  .leaflet-control-layers {
+    margin-top: 120px !important;
+  }
+}
