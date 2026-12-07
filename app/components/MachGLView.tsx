@@ -163,6 +163,12 @@ export default function MachGLView({
         ...(GEOLONIA_API_KEY ? { apiKey: GEOLONIA_API_KEY } : {}),
         center: [139.7671, 35.6812], zoom: 13, maxZoom: 22,
         attributionControl: false,
+        // MachGL enables its own NavigationControl at the top-right by
+        // default, where it collides with this viewer's engine switcher
+        // and basemap selector. Disable the built-in one; the explicit
+        // bottom-right control below (same as the MapLibre view) is used
+        // instead.
+        navigationControl: false,
       });
     } catch (error) {
       console.error("MachGL initialization failed:", error);
