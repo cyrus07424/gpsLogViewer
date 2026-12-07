@@ -34,6 +34,10 @@ export const ja: Translations = {
   gsiPhoto: "空中写真",
   gsiBlank: "地理院白地図",
   gsiVector: "地理院ベクター",
+  geoloniaBasic: "Geolonia標準",
+  geoloniaGsi: "Geolonia地理院",
+  plateau3d: "PLATEAU 3D（虎ノ門）",
+  machglApiKeyRequired: "MachGLの表示にはGeolonia APIキーが必要です。NEXT_PUBLIC_GEOLONIA_API_KEY を設定してください（キーは app.geolonia.com で発行できます）。",
   mapLoadError: "地図を読み込めませんでした。通信環境とWebGLの対応状況を確認するか、Leafletに切り替えてください。",
 
   // Tabs

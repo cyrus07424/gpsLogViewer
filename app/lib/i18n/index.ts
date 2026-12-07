@@ -40,6 +40,10 @@ export interface Translations {
   gsiPhoto: string;
   gsiBlank: string;
   gsiVector: string;
+  geoloniaBasic: string;
+  geoloniaGsi: string;
+  plateau3d: string;
+  machglApiKeyRequired: string;
   mapLoadError: string;
 
   // Tabs

@@ -49,9 +49,23 @@ rendered separately and remain horizontal when the map rotates: screen-aligned D
 markers in Leaflet, and viewport-aligned text symbols in MapLibre. Standard/Pale raster
 basemaps still rotate their embedded labels with the map.
 
+## MachGL (Geolonia) layer
+
+The map engine switch also offers **MachGL**, Geolonia's WebGL map library
+([release announcement](https://www.geolonia.com/news/2026-11-16-machgl-release/)).
+MachGL is loaded from Geolonia's CDN at runtime; it is not bundled. Its basemaps are
+the Geolonia styles `geolonia/basic-v2` and `geolonia/gsi`, plus `geolonia/toranomon`,
+which renders PLATEAU 3D buildings pitched at 67°.
+
+Geolonia-hosted styles require a Geolonia API key. Set `NEXT_PUBLIC_GEOLONIA_API_KEY`
+in `.env.local` for local development, or as the repository secret
+`NEXT_PUBLIC_GEOLONIA_API_KEY` for GitHub Actions / GitHub Pages builds. Without a key
+the MachGL view shows a notice and the hosted styles cannot load; Leaflet and MapLibre
+do not need a key and keep working.
+
 ## Map engines
 
-Use the **Leaflet / MapLibre** buttons at the top right to switch rendering engines.
+Use the **Leaflet / MapLibre / MachGL** buttons at the top right to switch rendering engines.
 Leaflet remains the default. Switching preserves the loaded GPS log, playback position,
 speed coloring, marker type, follow mode, and heading-up setting; the new map fits the
 loaded track. MapLibre requires WebGL and provides GSI Standard, Pale, aerial imagery,

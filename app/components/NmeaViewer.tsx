@@ -17,7 +17,8 @@ type FileFormat = "nmea" | "gpx" | "kml" | "kmz" | "ubx" | "unknown";
 // Dynamically import the map to avoid SSR issues
 const LeafletMapView = dynamic(() => import("./MapView"), { ssr: false });
 const MapLibreView = dynamic(() => import("./MapLibreView"), { ssr: false });
-type MapEngine = "leaflet" | "maplibre";
+const MachGLView = dynamic(() => import("./MachGLView"), { ssr: false });
+type MapEngine = "leaflet" | "maplibre" | "machgl";
 
 function formatDuration(seconds: number): string {
   if (seconds <= 0) return "—";
@@ -359,7 +360,8 @@ export default function NmeaViewer() {
     startMarker: t.mapStartMarker,
     endMarker: t.mapEndMarker,
   }), [t]);
-  const MapView = mapEngine === "leaflet" ? LeafletMapView : MapLibreView;
+  const MapView = mapEngine === "leaflet" ? LeafletMapView
+    : mapEngine === "maplibre" ? MapLibreView : MachGLView;
 
   return (
     <div className={`relative w-full h-screen overflow-hidden${points.length > 0 ? " seekbar-visible" : ""}`}>
@@ -381,13 +383,13 @@ export default function NmeaViewer() {
       <div className="absolute top-4 right-4 z-[1000] flex flex-col items-end gap-2">
         <div role="group" aria-label={t.mapEngineTitle}
           className="flex items-center gap-1 rounded-full bg-white/95 dark:bg-gray-800/95 p-1 shadow-md">
-          {(["leaflet", "maplibre"] as const).map((engine) => (
+          {(["leaflet", "maplibre", "machgl"] as const).map((engine) => (
             <button key={engine} onClick={() => setMapEngine(engine)}
               aria-pressed={mapEngine === engine}
               className={`rounded-full px-3 py-1 text-xs font-medium ${
                 mapEngine === engine ? "bg-blue-600 text-white" : "text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700"
               }`}>
-              {engine === "leaflet" ? "Leaflet" : "MapLibre"}
+              {engine === "leaflet" ? "Leaflet" : engine === "maplibre" ? "MapLibre" : "MachGL"}
             </button>
           ))}
         </div>

@@ -35,6 +35,10 @@ export const en: Translations = {
   gsiPhoto: "Aerial imagery",
   gsiBlank: "GSI Blank",
   gsiVector: "GSI Vector",
+  geoloniaBasic: "Geolonia Basic",
+  geoloniaGsi: "Geolonia GSI",
+  plateau3d: "PLATEAU 3D (Toranomon)",
+  machglApiKeyRequired: "MachGL needs a Geolonia API key. Set NEXT_PUBLIC_GEOLONIA_API_KEY (keys are issued at app.geolonia.com).",
   mapLoadError: "The map could not be loaded. Check your connection and WebGL support, or switch to Leaflet.",
 
   // Tabs
