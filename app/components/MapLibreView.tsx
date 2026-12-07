@@ -210,7 +210,7 @@ export default function MapLibreView({
   return (
     <div className="absolute inset-0">
       <div ref={containerRef} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} />
-      <label className="absolute top-28 right-3 z-[400] rounded bg-white dark:bg-gray-800 shadow-md p-2 text-xs text-gray-800 dark:text-gray-100">
+      <label className="absolute top-16 max-[640px]:top-[7.5rem] right-3 z-[400] rounded bg-white dark:bg-gray-800 shadow-md p-2 text-xs text-gray-800 dark:text-gray-100">
         <span className="sr-only">{uiLabels.basemapTitle}</span>
         <select aria-label={uiLabels.basemapTitle} value={basemap}
           onChange={(event) => setBasemap(event.target.value as BasemapId)}
@@ -224,7 +224,7 @@ export default function MapLibreView({
         </select>
       </label>
       {loadError !== null && (
-        <div role="alert" className="absolute right-3 top-44 z-[400] max-w-64 rounded bg-red-50 p-3 text-xs text-red-800 shadow">
+        <div role="alert" className="absolute right-3 top-32 max-[640px]:top-[11.5rem] z-[400] max-w-64 rounded bg-red-50 p-3 text-xs text-red-800 shadow">
           {uiLabels.mapLoadError}
           <details className="mt-1"><summary>MapLibre</summary>{loadError}</details>
         </div>
