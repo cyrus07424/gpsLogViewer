@@ -393,14 +393,17 @@ export default function NmeaViewer() {
             </button>
           ))}
         </div>
-        <button
-          onClick={() => setIsPanelOpen((v) => !v)}
-          className="bg-white dark:bg-gray-800 shadow-md rounded-full w-10 h-10 flex items-center justify-center text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
-          title={isPanelOpen ? t.closePanel : t.openPanel}
-        >
-          {isPanelOpen ? "✕" : "☰"}
-        </button>
       </div>
+
+      {/* Panel toggle: top-left of the map area while the panel is open,
+          top-left of the whole view once it is closed. */}
+      <button
+        onClick={() => setIsPanelOpen((v) => !v)}
+        className={`absolute top-4 z-[1000] bg-white dark:bg-gray-800 shadow-md rounded-full w-10 h-10 flex items-center justify-center text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors ${isPanelOpen ? "left-[21rem]" : "left-4"}`}
+        title={isPanelOpen ? t.closePanel : t.openPanel}
+      >
+        {isPanelOpen ? "✕" : "☰"}
+      </button>
 
       {/* Side panel */}
       {isPanelOpen && (
