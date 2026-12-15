@@ -37,8 +37,15 @@ test("the time zone list includes UTC and Asia/Tokyo", () => {
   assert.ok(zones.includes("Asia/Tokyo"));
 });
 
-test("the browser time zone is a non-empty name", () => {
-  const zone = browserTimeZone();
-  assert.equal(typeof zone, "string");
-  assert.ok(zone.length > 0);
+test("the browser time zone matches the platform's resolved zone", () => {
+  assert.equal(
+    browserTimeZone(),
+    Intl.DateTimeFormat().resolvedOptions().timeZone ?? "UTC",
+  );
+});
+
+test("an Invalid Date formats without throwing, even with a zone pinned", () => {
+  const invalid = new Date(NaN);
+  assert.equal(formatDateTimeTz(invalid, "Asia/Tokyo"), "Invalid Date");
+  assert.equal(formatTimeTz(invalid, "Asia/Tokyo"), "Invalid Date");
 });

@@ -430,7 +430,15 @@ export default function MapView({ points, colorBySpeed, seekPoint, seekIndex, ma
         seekMarkerTypeRef.current = "circle";
       }
     }
-  }, [seekPoint, seekIndex, markerType, points, centerOnMarker, headingUp, labels, timeZone]);
+  }, [seekPoint, seekIndex, markerType, points, centerOnMarker, headingUp, labels]);
+
+  // Refresh only the seek tooltip content when the display zone changes.
+  // Kept separate from the seek effect above: re-running that effect
+  // would re-center the camera on the seek position.
+  useEffect(() => {
+    if (!seekPoint || !seekMarkerRef.current) return;
+    seekMarkerRef.current.setTooltipContent(buildTooltipContent(seekPoint, labels, undefined, timeZone));
+  }, [seekPoint, labels, timeZone]);
 
   // Update map bearing for heading-up / north-up mode
   useEffect(() => {

@@ -23,7 +23,9 @@ function cachedFormatter(
 
 /** Format a date/time in an IANA time zone; without one, the browser's local zone applies. */
 export function formatDateTimeTz(date: Date, timeZone?: string): string {
-  if (!timeZone) return date.toLocaleString();
+  // Intl.DateTimeFormat.format() throws on an Invalid Date (possible when
+  // a log's date fields are corrupt); toLocaleString just prints it.
+  if (!timeZone || Number.isNaN(date.getTime())) return date.toLocaleString();
   return cachedFormatter(dateTimeFormatters, timeZone, {
     year: "numeric", month: "numeric", day: "numeric",
     hour: "numeric", minute: "numeric", second: "numeric",
@@ -32,7 +34,7 @@ export function formatDateTimeTz(date: Date, timeZone?: string): string {
 
 /** Format a time of day in an IANA time zone; without one, the browser's local zone applies. */
 export function formatTimeTz(date: Date, timeZone?: string): string {
-  if (!timeZone) return date.toLocaleTimeString();
+  if (!timeZone || Number.isNaN(date.getTime())) return date.toLocaleTimeString();
   return cachedFormatter(timeFormatters, timeZone, {
     hour: "numeric", minute: "numeric", second: "numeric",
   }).format(date);

@@ -305,7 +305,15 @@ export default function MachGLView({
     seekMarkerRef.current?.setLngLat(position).setRotation(markerType === "arrow" ? bearing : 0);
     seekPopupRef.current?.setLngLat(position).setHTML(buildTooltipContent(seekPoint, labels, undefined, timeZone));
     if (centerOnMarker) map.jumpTo({ center: position });
-  }, [map, seekPoint, seekIndex, points, markerType, centerOnMarker, headingUp, labels, timeZone]);
+  }, [map, seekPoint, seekIndex, points, markerType, centerOnMarker, headingUp, labels]);
+
+  // Refresh only the seek popup content when the display zone changes.
+  // Kept separate from the seek effect above: re-running that effect
+  // would move the camera back to the seek position.
+  useEffect(() => {
+    if (!seekPoint) return;
+    seekPopupRef.current?.setHTML(buildTooltipContent(seekPoint, labels, undefined, timeZone));
+  }, [seekPoint, labels, timeZone]);
 
   return (
     <div className="absolute inset-0">
