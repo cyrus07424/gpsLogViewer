@@ -232,7 +232,7 @@ export default function MachGLView({
       return { marker, popup };
     });
     return () => { endpoints.forEach(({ marker, popup }) => { popup.remove(); marker.remove(); }); };
-  }, [map, namespace, points, labels]);
+  }, [map, namespace, points, labels, timeZone]);
 
   useEffect(() => {
     if (!map || !namespace) return;
@@ -261,7 +261,7 @@ export default function MachGLView({
       map.off("mouseleave", "track-hover", leave);
       popup.remove();
     };
-  }, [map, namespace, points, labels, styleRevision]);
+  }, [map, namespace, points, labels, styleRevision, timeZone]);
 
   useEffect(() => {
     if (!map || !namespace || points.length === 0) return;
@@ -305,7 +305,7 @@ export default function MachGLView({
     seekMarkerRef.current?.setLngLat(position).setRotation(markerType === "arrow" ? bearing : 0);
     seekPopupRef.current?.setLngLat(position).setHTML(buildTooltipContent(seekPoint, labels, undefined, timeZone));
     if (centerOnMarker) map.jumpTo({ center: position });
-  }, [map, seekPoint, seekIndex, points, markerType, centerOnMarker, headingUp, labels]);
+  }, [map, seekPoint, seekIndex, points, markerType, centerOnMarker, headingUp, labels, timeZone]);
 
   return (
     <div className="absolute inset-0">

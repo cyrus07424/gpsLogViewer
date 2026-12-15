@@ -349,7 +349,7 @@ export default function MapView({ points, colorBySpeed, seekPoint, seekIndex, ma
       .bindTooltip(buildTooltipContent(endPoint, labels, labels.endMarker, timeZone), { sticky: true })
       .addTo(layer);
 
-  }, [points, colorBySpeed, labels]);
+  }, [points, colorBySpeed, labels, timeZone]);
 
   // Fit map to track bounds only when points change (not when colorBySpeed changes)
   useEffect(() => {
@@ -430,7 +430,7 @@ export default function MapView({ points, colorBySpeed, seekPoint, seekIndex, ma
         seekMarkerTypeRef.current = "circle";
       }
     }
-  }, [seekPoint, seekIndex, markerType, points, centerOnMarker, headingUp, labels]);
+  }, [seekPoint, seekIndex, markerType, points, centerOnMarker, headingUp, labels, timeZone]);
 
   // Update map bearing for heading-up / north-up mode
   useEffect(() => {

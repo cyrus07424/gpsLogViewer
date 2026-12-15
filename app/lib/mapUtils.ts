@@ -1,13 +1,41 @@
 import type { GpsPoint } from "./nmeaParser";
 
+// Formatters are cached per zone: passing { timeZone } to toLocaleString
+// builds a new Intl.DateTimeFormat on every call, which is far too slow
+// when chart tooltips format hundreds of timestamps per render. The field
+// sets below mirror the defaults of toLocaleString / toLocaleTimeString,
+// so the output is unchanged.
+const dateTimeFormatters = new Map<string, Intl.DateTimeFormat>();
+const timeFormatters = new Map<string, Intl.DateTimeFormat>();
+
+function cachedFormatter(
+  cache: Map<string, Intl.DateTimeFormat>,
+  timeZone: string,
+  fields: Intl.DateTimeFormatOptions,
+): Intl.DateTimeFormat {
+  let formatter = cache.get(timeZone);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(undefined, { ...fields, timeZone });
+    cache.set(timeZone, formatter);
+  }
+  return formatter;
+}
+
 /** Format a date/time in an IANA time zone; without one, the browser's local zone applies. */
 export function formatDateTimeTz(date: Date, timeZone?: string): string {
-  return timeZone ? date.toLocaleString(undefined, { timeZone }) : date.toLocaleString();
+  if (!timeZone) return date.toLocaleString();
+  return cachedFormatter(dateTimeFormatters, timeZone, {
+    year: "numeric", month: "numeric", day: "numeric",
+    hour: "numeric", minute: "numeric", second: "numeric",
+  }).format(date);
 }
 
 /** Format a time of day in an IANA time zone; without one, the browser's local zone applies. */
 export function formatTimeTz(date: Date, timeZone?: string): string {
-  return timeZone ? date.toLocaleTimeString(undefined, { timeZone }) : date.toLocaleTimeString();
+  if (!timeZone) return date.toLocaleTimeString();
+  return cachedFormatter(timeFormatters, timeZone, {
+    hour: "numeric", minute: "numeric", second: "numeric",
+  }).format(date);
 }
 
 export interface MapLabels {

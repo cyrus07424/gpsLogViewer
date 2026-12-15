@@ -141,7 +141,7 @@ export default function MapLibreView({
       return { marker, popup };
     });
     return () => { endpoints.forEach(({ marker, popup }) => { popup.remove(); marker.remove(); }); };
-  }, [map, points, labels]);
+  }, [map, points, labels, timeZone]);
 
   useEffect(() => {
     if (!map) return;
@@ -164,7 +164,7 @@ export default function MapLibreView({
       map.off("mouseleave", "track-hover", leave);
       popup.remove();
     };
-  }, [map, points, labels]);
+  }, [map, points, labels, timeZone]);
 
   useEffect(() => {
     if (!map || points.length === 0) return;
@@ -205,7 +205,7 @@ export default function MapLibreView({
     seekMarkerRef.current?.setLngLat(position).setRotation(markerType === "arrow" ? bearing : 0);
     seekPopupRef.current?.setLngLat(position).setHTML(buildTooltipContent(seekPoint, labels, undefined, timeZone));
     if (centerOnMarker) map.jumpTo({ center: position });
-  }, [map, seekPoint, seekIndex, points, markerType, centerOnMarker, headingUp, labels]);
+  }, [map, seekPoint, seekIndex, points, markerType, centerOnMarker, headingUp, labels, timeZone]);
 
   return (
     <div className="absolute inset-0">

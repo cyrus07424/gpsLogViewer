@@ -21,8 +21,14 @@ test("an explicit time zone changes the displayed wall time", () => {
   const tokyo = formatDateTimeTz(instant, "Asia/Tokyo");
   const utc = formatDateTimeTz(instant, "UTC");
   assert.notEqual(tokyo, utc);
-  assert.match(tokyo, /9:00/);
-  assert.match(utc, /0:00/);
+  // Locale-independent: compare against the same instant formatted by the
+  // platform itself for each zone (no digit-shape assumptions).
+  assert.equal(tokyo, instant.toLocaleString(undefined, { timeZone: "Asia/Tokyo" }));
+  assert.equal(utc, instant.toLocaleString(undefined, { timeZone: "UTC" }));
+  assert.equal(
+    formatTimeTz(instant, "Asia/Tokyo"),
+    instant.toLocaleTimeString(undefined, { timeZone: "Asia/Tokyo" }),
+  );
 });
 
 test("the time zone list includes UTC and Asia/Tokyo", () => {
