@@ -65,6 +65,8 @@ export const en: Translations = {
     "CEP 50%: radius containing 50% of all fixes / 2drms: 2×√(σ²E+σ²N)",
   displayOptionsTitle: "Display options",
   colorBySpeed: "Color route by speed",
+  timeZoneTitle: "Time zone",
+  timeZoneBrowser: "Browser time zone",
 
   // Chart panel
   noChartData: "No chart data available.",

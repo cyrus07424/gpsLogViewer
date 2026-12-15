@@ -9,7 +9,8 @@ import { exportToGpx } from "../lib/gpxExporter";
 import { exportToKml } from "../lib/kmlExporter";
 import { parseUbx, fixTypeLabel, antennaStatusLabel, type ParsedUbx } from "../lib/ubxParser";
 import { downloadRinexObs, downloadRinexNav } from "../lib/rinexExporter";
-import { type MarkerType, type MapLabels } from "../lib/mapUtils";
+import { formatDateTimeTz, formatTimeTz, type MarkerType, type MapLabels } from "../lib/mapUtils";
+import { browserTimeZone, listTimeZones } from "../lib/timeFormat";
 import { useTranslations, type Translations } from "../lib/i18n";
 
 type FileFormat = "nmea" | "gpx" | "kml" | "kmz" | "ubx" | "unknown";
@@ -30,9 +31,9 @@ function formatDuration(seconds: number): string {
   return `${s}s`;
 }
 
-function formatDateTime(d?: Date): string {
+function formatDateTime(d?: Date, timeZone?: string): string {
   if (!d) return "—";
-  return d.toLocaleString();
+  return formatDateTimeTz(d, timeZone);
 }
 
 interface StatItemProps {
@@ -91,6 +92,9 @@ export default function NmeaViewer() {
   const [centerOnMarker, setCenterOnMarker] = useState(false);
   const [headingUp, setHeadingUp] = useState(false);
   const [mapEngine, setMapEngine] = useState<MapEngine>("leaflet");
+  // "auto" = the browser's local time zone (the default); otherwise an IANA zone name.
+  const [displayTimeZone, setDisplayTimeZone] = useState<string>("auto");
+  const effectiveTimeZone = displayTimeZone === "auto" ? undefined : displayTimeZone;
   const playTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const playIndexRef = useRef(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -377,6 +381,7 @@ export default function NmeaViewer() {
         headingUp={headingUp}
         mapLabels={mapLabels}
         uiLabels={t}
+        timeZone={effectiveTimeZone}
       />
 
       {/* Top-right controls */}
@@ -554,10 +559,10 @@ export default function NmeaViewer() {
 
               <div className="flex-1 overflow-y-auto">
                 {activeTab === "stats" && stats && (
-                  <StatsPanel stats={stats} points={points} colorBySpeed={colorBySpeed} setColorBySpeed={setColorBySpeed} t={t} ubxData={ubxData} />
+                  <StatsPanel stats={stats} points={points} colorBySpeed={colorBySpeed} setColorBySpeed={setColorBySpeed} t={t} ubxData={ubxData} displayTimeZone={displayTimeZone} onDisplayTimeZoneChange={setDisplayTimeZone} timeZone={effectiveTimeZone} />
                 )}
                 {activeTab === "chart" && (
-                  <ChartPanel points={points} seekIndex={seekIndex} t={t} />
+                  <ChartPanel points={points} seekIndex={seekIndex} t={t} timeZone={effectiveTimeZone} />
                 )}
                 {activeTab === "satellite" && (
                   <SatellitePanel
@@ -702,7 +707,7 @@ export default function NmeaViewer() {
             </div>
             {points[seekIndex]?.timestamp ? (
               <div className="text-[10px] text-gray-400">
-                {points[seekIndex].timestamp.toLocaleTimeString()}
+                {formatTimeTz(points[seekIndex].timestamp, effectiveTimeZone)}
               </div>
             ) : null}
           </div>
@@ -719,6 +724,9 @@ function StatsPanel({
   setColorBySpeed,
   t,
   ubxData,
+  displayTimeZone,
+  onDisplayTimeZoneChange,
+  timeZone,
 }: {
   stats: TrackStats;
   points: GpsPoint[];
@@ -726,7 +734,11 @@ function StatsPanel({
   setColorBySpeed: (v: boolean) => void;
   t: Translations;
   ubxData: ParsedUbx | null;
+  displayTimeZone: string;
+  onDisplayTimeZoneChange: (v: string) => void;
+  timeZone?: string;
 }) {
+  const timeZoneOptions = useMemo(() => listTimeZones(), []);
   const hasSpeeds = points.some((p) => p.speed !== undefined);
   const hasAlt = points.some((p) => p.altitude !== undefined);
   // UBX-specific derived values from the last point
@@ -751,8 +763,8 @@ function StatsPanel({
               : `${(stats.totalDistanceKm * 1000).toFixed(0)} m`
           }
         />
-        <StatItem label={t.startTime} value={formatDateTime(stats.startTime)} />
-        <StatItem label={t.endTime} value={formatDateTime(stats.endTime)} />
+        <StatItem label={t.startTime} value={formatDateTime(stats.startTime, timeZone)} />
+        <StatItem label={t.endTime} value={formatDateTime(stats.endTime, timeZone)} />
         <StatItem label={t.duration} value={formatDuration(stats.durationSeconds)} />
         {hasSpeeds && (
           <>
@@ -850,6 +862,20 @@ function StatsPanel({
       {/* Display options */}
       <div className="pt-2 border-t border-gray-200 dark:border-gray-700">
         <p className="text-xs font-semibold text-gray-600 dark:text-gray-300 mb-2">{t.displayOptionsTitle}</p>
+        <label className="block text-xs text-gray-700 dark:text-gray-300 mb-2">
+          <span className="block mb-1">{t.timeZoneTitle}</span>
+          <select
+            value={displayTimeZone}
+            onChange={(e) => onDisplayTimeZoneChange(e.target.value)}
+            className="w-full rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-2 py-1 text-xs"
+            aria-label={t.timeZoneTitle}
+          >
+            <option value="auto">{t.timeZoneBrowser} ({browserTimeZone()})</option>
+            {timeZoneOptions.map((zone) => (
+              <option key={zone} value={zone}>{zone}</option>
+            ))}
+          </select>
+        </label>
         {hasSpeeds && (
           <label className="flex items-center gap-2 text-xs text-gray-700 dark:text-gray-300 cursor-pointer">
             <input
@@ -868,7 +894,7 @@ function StatsPanel({
 
 type ChartId = "speed" | "alt" | "satellites" | "scatter" | "enu" | "accuracy" | "dop";
 
-function ChartPanel({ points, seekIndex, t }: { points: GpsPoint[]; seekIndex: number; t: Translations }) {
+function ChartPanel({ points, seekIndex, t, timeZone }: { points: GpsPoint[]; seekIndex: number; t: Translations; timeZone?: string }) {
   const hasSpeeds = points.some((p) => p.speed !== undefined);
   const hasAlt = points.some((p) => p.altitude !== undefined);
   const hasSatellites = points.some((p) => p.satellites !== undefined);
@@ -1036,7 +1062,7 @@ function ChartPanel({ points, seekIndex, t }: { points: GpsPoint[]; seekIndex: n
               const y = chartHeight - ((p.speed ?? 0) / (maxSpeed || 1)) * chartHeight;
               const lines = [
                 t.speedTooltip((p.speed ?? 0).toFixed(1)),
-                ...(p.timestamp ? [p.timestamp.toLocaleString()] : []),
+                ...(p.timestamp ? [formatDateTimeTz(p.timestamp, timeZone)] : []),
               ];
               return (
                 <circle
@@ -1089,7 +1115,7 @@ function ChartPanel({ points, seekIndex, t }: { points: GpsPoint[]; seekIndex: n
               const y = chartHeight - ((p.altitude! - minAlt) / altRange) * chartHeight;
               const lines = [
                 t.altTooltip(p.altitude!.toFixed(1)),
-                ...(p.timestamp ? [p.timestamp.toLocaleString()] : []),
+                ...(p.timestamp ? [formatDateTimeTz(p.timestamp, timeZone)] : []),
               ];
               return (
                 <circle
@@ -1144,7 +1170,7 @@ function ChartPanel({ points, seekIndex, t }: { points: GpsPoint[]; seekIndex: n
               const y = chartHeight - (p.satellites! / (maxSat || 1)) * chartHeight;
               const lines = [
                 t.satTooltip(String(p.satellites)),
-                ...(p.timestamp ? [p.timestamp.toLocaleString()] : []),
+                ...(p.timestamp ? [formatDateTimeTz(p.timestamp, timeZone)] : []),
               ];
               return (
                 <circle
@@ -1219,7 +1245,7 @@ function ChartPanel({ points, seekIndex, t }: { points: GpsPoint[]; seekIndex: n
                     lines: [
                       `E: ${d.e.toFixed(2)} m`,
                       `N: ${d.n.toFixed(2)} m`,
-                      ...(d.timestamp ? [d.timestamp.toLocaleString()] : []),
+                      ...(d.timestamp ? [formatDateTimeTz(d.timestamp, timeZone)] : []),
                     ],
                     chartId: "scatter",
                   })
@@ -1301,7 +1327,7 @@ function ChartPanel({ points, seekIndex, t }: { points: GpsPoint[]; seekIndex: n
                 `E: ${d.e.toFixed(2)} m`,
                 `N: ${d.n.toFixed(2)} m`,
                 ...(d.hasAlt ? [`U: ${d.u.toFixed(2)} m`] : []),
-                ...(d.timestamp ? [d.timestamp.toLocaleString()] : []),
+                ...(d.timestamp ? [formatDateTimeTz(d.timestamp, timeZone)] : []),
               ];
               return (
                 <rect
@@ -1375,7 +1401,7 @@ function ChartPanel({ points, seekIndex, t }: { points: GpsPoint[]; seekIndex: n
                 const lines = [
                   ...(p.hAcc !== undefined ? [t.ubxHAccTooltip(p.hAcc.toFixed(2))] : []),
                   ...(p.vAcc !== undefined ? [t.ubxVAccTooltip(p.vAcc.toFixed(2))] : []),
-                  ...(p.timestamp ? [p.timestamp.toLocaleString()] : []),
+                  ...(p.timestamp ? [formatDateTimeTz(p.timestamp, timeZone)] : []),
                 ];
                 return (
                   <circle key={i} cx={x} cy={y} r={6} fill="transparent" stroke="none"
@@ -1443,7 +1469,7 @@ function ChartPanel({ points, seekIndex, t }: { points: GpsPoint[]; seekIndex: n
                 const lines = [
                   ...(p.pDOP !== undefined ? [t.ubxPDopTooltip(p.pDOP.toFixed(2))] : []),
                   ...(p.hDOP !== undefined ? [t.ubxHDopTooltip(p.hDOP.toFixed(2))] : []),
-                  ...(p.timestamp ? [p.timestamp.toLocaleString()] : []),
+                  ...(p.timestamp ? [formatDateTimeTz(p.timestamp, timeZone)] : []),
                 ];
                 return (
                   <circle key={i} cx={x} cy={y} r={6} fill="transparent" stroke="none"

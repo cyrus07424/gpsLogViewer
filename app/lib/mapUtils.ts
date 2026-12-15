@@ -1,5 +1,15 @@
 import type { GpsPoint } from "./nmeaParser";
 
+/** Format a date/time in an IANA time zone; without one, the browser's local zone applies. */
+export function formatDateTimeTz(date: Date, timeZone?: string): string {
+  return timeZone ? date.toLocaleString(undefined, { timeZone }) : date.toLocaleString();
+}
+
+/** Format a time of day in an IANA time zone; without one, the browser's local zone applies. */
+export function formatTimeTz(date: Date, timeZone?: string): string {
+  return timeZone ? date.toLocaleTimeString(undefined, { timeZone }) : date.toLocaleTimeString();
+}
+
 export interface MapLabels {
   speed: string;
   altitude: string;
@@ -19,6 +29,8 @@ export interface MapViewProps {
   centerOnMarker?: boolean;
   headingUp?: boolean;
   mapLabels?: MapLabels;
+  /** IANA time zone for tooltip timestamps; undefined = browser's local zone. */
+  timeZone?: string;
 }
 
 export const DEFAULT_MAP_LABELS: MapLabels = {
@@ -35,10 +47,10 @@ function escapeHtml(value: string): string {
   })[char]!);
 }
 
-export function buildTooltipContent(p: GpsPoint, labels: MapLabels, label?: string): string {
+export function buildTooltipContent(p: GpsPoint, labels: MapLabels, label?: string, timeZone?: string): string {
   return [
     label ? `<b>${escapeHtml(label)}</b>` : "",
-    p.timestamp ? `<b>${escapeHtml(p.timestamp.toLocaleString())}</b>` : "",
+    p.timestamp ? `<b>${escapeHtml(formatDateTimeTz(p.timestamp, timeZone))}</b>` : "",
     `${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}`,
     p.speed !== undefined ? `${escapeHtml(labels.speed)}: ${p.speed.toFixed(1)} km/h` : "",
     p.altitude !== undefined ? `${escapeHtml(labels.altitude)}: ${p.altitude.toFixed(1)} m` : "",

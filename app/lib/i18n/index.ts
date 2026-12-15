@@ -69,6 +69,8 @@ export interface Translations {
   cepNote: string;
   displayOptionsTitle: string;
   colorBySpeed: string;
+  timeZoneTitle: string;
+  timeZoneBrowser: string;
 
   // Chart panel
   noChartData: string;

@@ -62,7 +62,7 @@ function createArrowElement(): HTMLDivElement {
 
 export default function MapLibreView({
   points, colorBySpeed, seekPoint, seekIndex, markerType = "circle",
-  centerOnMarker = false, headingUp = false, mapLabels, uiLabels,
+  centerOnMarker = false, headingUp = false, mapLabels, uiLabels, timeZone,
 }: MapViewProps & { uiLabels: UiLabels }) {
   const labels = mapLabels ?? DEFAULT_MAP_LABELS;
   const containerRef = useRef<HTMLDivElement>(null);
@@ -131,7 +131,7 @@ export default function MapLibreView({
       { point: points[points.length - 1], color: "#ef4444", label: labels.endMarker },
     ].map(({ point, color, label }) => {
       const popup = new maplibregl.Popup({ closeButton: false, offset: 12 })
-        .setHTML(buildTooltipContent(point, labels, label));
+        .setHTML(buildTooltipContent(point, labels, label, timeZone));
       const marker = new maplibregl.Marker({ element: createMarkerElement(color, 14) })
         .setLngLat([point.lng, point.lat]).setPopup(popup).addTo(map);
       const show = () => { popup.setLngLat(marker.getLngLat()).addTo(map); };
@@ -154,7 +154,7 @@ export default function MapLibreView({
         const distance = (point.lat - event.lngLat.lat) ** 2 + (point.lng - event.lngLat.lng) ** 2;
         if (distance < minDistance) { nearest = point; minDistance = distance; }
       }
-      popup.setLngLat(event.lngLat).setHTML(buildTooltipContent(nearest, labels)).addTo(map);
+      popup.setLngLat(event.lngLat).setHTML(buildTooltipContent(nearest, labels, undefined, timeZone)).addTo(map);
     };
     const leave = () => { popup.remove(); };
     map.on("mousemove", "track-hover", move);
@@ -203,7 +203,7 @@ export default function MapLibreView({
     if (!seekPoint) return;
     const position: [number, number] = [seekPoint.lng, seekPoint.lat];
     seekMarkerRef.current?.setLngLat(position).setRotation(markerType === "arrow" ? bearing : 0);
-    seekPopupRef.current?.setLngLat(position).setHTML(buildTooltipContent(seekPoint, labels));
+    seekPopupRef.current?.setLngLat(position).setHTML(buildTooltipContent(seekPoint, labels, undefined, timeZone));
     if (centerOnMarker) map.jumpTo({ center: position });
   }, [map, seekPoint, seekIndex, points, markerType, centerOnMarker, headingUp, labels]);
 
