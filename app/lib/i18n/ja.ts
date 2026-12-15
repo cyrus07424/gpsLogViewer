@@ -63,6 +63,8 @@ export const ja: Translations = {
   cepNote: "※ CEP 50%: 全測位点の50%が収まる半径 / 2drms: 2×√(σ²E+σ²N)",
   displayOptionsTitle: "表示オプション",
   colorBySpeed: "速度に応じてルートを色分け",
+  timeZoneTitle: "タイムゾーン",
+  timeZoneBrowser: "ブラウザのタイムゾーン",
 
   // Chart panel
   noChartData: "グラフデータがありません。",

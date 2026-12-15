@@ -1,5 +1,45 @@
 import type { GpsPoint } from "./nmeaParser";
 
+// Formatters are cached per zone: passing { timeZone } to toLocaleString
+// builds a new Intl.DateTimeFormat on every call, which is far too slow
+// when chart tooltips format hundreds of timestamps per render. The field
+// sets below mirror the defaults of toLocaleString / toLocaleTimeString,
+// so the output is unchanged.
+const dateTimeFormatters = new Map<string, Intl.DateTimeFormat>();
+const timeFormatters = new Map<string, Intl.DateTimeFormat>();
+
+function cachedFormatter(
+  cache: Map<string, Intl.DateTimeFormat>,
+  timeZone: string,
+  fields: Intl.DateTimeFormatOptions,
+): Intl.DateTimeFormat {
+  let formatter = cache.get(timeZone);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(undefined, { ...fields, timeZone });
+    cache.set(timeZone, formatter);
+  }
+  return formatter;
+}
+
+/** Format a date/time in an IANA time zone; without one, the browser's local zone applies. */
+export function formatDateTimeTz(date: Date, timeZone?: string): string {
+  // Intl.DateTimeFormat.format() throws on an Invalid Date (possible when
+  // a log's date fields are corrupt); toLocaleString just prints it.
+  if (!timeZone || Number.isNaN(date.getTime())) return date.toLocaleString();
+  return cachedFormatter(dateTimeFormatters, timeZone, {
+    year: "numeric", month: "numeric", day: "numeric",
+    hour: "numeric", minute: "numeric", second: "numeric",
+  }).format(date);
+}
+
+/** Format a time of day in an IANA time zone; without one, the browser's local zone applies. */
+export function formatTimeTz(date: Date, timeZone?: string): string {
+  if (!timeZone || Number.isNaN(date.getTime())) return date.toLocaleTimeString();
+  return cachedFormatter(timeFormatters, timeZone, {
+    hour: "numeric", minute: "numeric", second: "numeric",
+  }).format(date);
+}
+
 export interface MapLabels {
   speed: string;
   altitude: string;
@@ -19,6 +59,8 @@ export interface MapViewProps {
   centerOnMarker?: boolean;
   headingUp?: boolean;
   mapLabels?: MapLabels;
+  /** IANA time zone for tooltip timestamps; undefined = browser's local zone. */
+  timeZone?: string;
 }
 
 export const DEFAULT_MAP_LABELS: MapLabels = {
@@ -35,10 +77,10 @@ function escapeHtml(value: string): string {
   })[char]!);
 }
 
-export function buildTooltipContent(p: GpsPoint, labels: MapLabels, label?: string): string {
+export function buildTooltipContent(p: GpsPoint, labels: MapLabels, label?: string, timeZone?: string): string {
   return [
     label ? `<b>${escapeHtml(label)}</b>` : "",
-    p.timestamp ? `<b>${escapeHtml(p.timestamp.toLocaleString())}</b>` : "",
+    p.timestamp ? `<b>${escapeHtml(formatDateTimeTz(p.timestamp, timeZone))}</b>` : "",
     `${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}`,
     p.speed !== undefined ? `${escapeHtml(labels.speed)}: ${p.speed.toFixed(1)} km/h` : "",
     p.altitude !== undefined ? `${escapeHtml(labels.altitude)}: ${p.altitude.toFixed(1)} m` : "",

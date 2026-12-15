@@ -86,7 +86,7 @@ function createGsiVectorLayer(): L.LayerGroup {
   return L.layerGroup([vectorLayer, new GsiLabelLayer()]);
 }
 
-export default function MapView({ points, colorBySpeed, seekPoint, seekIndex, markerType = "circle", centerOnMarker = false, headingUp = false, mapLabels }: MapViewProps) {
+export default function MapView({ points, colorBySpeed, seekPoint, seekIndex, markerType = "circle", centerOnMarker = false, headingUp = false, mapLabels, timeZone }: MapViewProps) {
   const labels = mapLabels ?? DEFAULT_MAP_LABELS;
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -306,7 +306,7 @@ export default function MapView({ points, colorBySpeed, seekPoint, seekIndex, ma
       hoverLine.bindTooltip("", { sticky: true });
       hoverLine.on("mousemove", (e: L.LeafletMouseEvent) => {
         const nearest = findNearest(e.latlng);
-        const content = buildTooltipContent(nearest, labels);
+        const content = buildTooltipContent(nearest, labels, undefined, timeZone);
         if (content) hoverLine.setTooltipContent(content);
       });
       hoverLine.addTo(layer);
@@ -319,7 +319,7 @@ export default function MapView({ points, colorBySpeed, seekPoint, seekIndex, ma
       pl.bindTooltip("", { sticky: true });
       pl.on("mousemove", (e: L.LeafletMouseEvent) => {
         const nearest = findNearest(e.latlng);
-        const content = buildTooltipContent(nearest, labels);
+        const content = buildTooltipContent(nearest, labels, undefined, timeZone);
         if (content) pl.setTooltipContent(content);
       });
       pl.addTo(layer);
@@ -334,7 +334,7 @@ export default function MapView({ points, colorBySpeed, seekPoint, seekIndex, ma
       iconAnchor: [7, 7],
     });
     L.marker([startPoint.lat, startPoint.lng], { icon: startIcon })
-      .bindTooltip(buildTooltipContent(startPoint, labels, labels.startMarker), { sticky: true })
+      .bindTooltip(buildTooltipContent(startPoint, labels, labels.startMarker, timeZone), { sticky: true })
       .addTo(layer);
 
     // End marker (red)
@@ -346,10 +346,10 @@ export default function MapView({ points, colorBySpeed, seekPoint, seekIndex, ma
       iconAnchor: [7, 7],
     });
     L.marker([endPoint.lat, endPoint.lng], { icon: endIcon })
-      .bindTooltip(buildTooltipContent(endPoint, labels, labels.endMarker), { sticky: true })
+      .bindTooltip(buildTooltipContent(endPoint, labels, labels.endMarker, timeZone), { sticky: true })
       .addTo(layer);
 
-  }, [points, colorBySpeed, labels]);
+  }, [points, colorBySpeed, labels, timeZone]);
 
   // Fit map to track bounds only when points change (not when colorBySpeed changes)
   useEffect(() => {
@@ -375,7 +375,7 @@ export default function MapView({ points, colorBySpeed, seekPoint, seekIndex, ma
     }
 
     const latlng: [number, number] = [seekPoint.lat, seekPoint.lng];
-    const content = buildTooltipContent(seekPoint, labels);
+    const content = buildTooltipContent(seekPoint, labels, undefined, timeZone);
 
     // Center the map on the marker if requested
     if (centerOnMarker) {
@@ -431,6 +431,14 @@ export default function MapView({ points, colorBySpeed, seekPoint, seekIndex, ma
       }
     }
   }, [seekPoint, seekIndex, markerType, points, centerOnMarker, headingUp, labels]);
+
+  // Refresh only the seek tooltip content when the display zone changes.
+  // Kept separate from the seek effect above: re-running that effect
+  // would re-center the camera on the seek position.
+  useEffect(() => {
+    if (!seekPoint || !seekMarkerRef.current) return;
+    seekMarkerRef.current.setTooltipContent(buildTooltipContent(seekPoint, labels, undefined, timeZone));
+  }, [seekPoint, labels, timeZone]);
 
   // Update map bearing for heading-up / north-up mode
   useEffect(() => {
