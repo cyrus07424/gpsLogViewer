@@ -11,21 +11,18 @@
  * https://www.geolonia.com/news/2026-11-16-machgl-release/
  */
 
-export const MACHGL_SCRIPT_BASE = "https://cdn.geolonia.com/machgl/main/";
-
 /**
- * Subresource Integrity hash of the reviewed MachGL bundle.
- *
- * MachGL is only distributed through the mutable `main` channel above, so
- * the script is pinned to the exact bytes reviewed on 2026-12-15
- * (embedVersion 0.1.1, Last-Modified 2026-12-14, 733,771 bytes). The CDN
- * answers CORS requests with `Access-Control-Allow-Origin: *`, so the
- * browser can enforce the hash on the cross-origin script. When Geolonia
- * ships an update, MachGL stops loading (the view shows its error panel)
- * until the new bundle has been reviewed and this hash is updated.
+ * The MachGL script URL, following the official documentation
+ * (https://geolonia.github.io/machgl/ja/getting-started.html): the
+ * script-tag (UMD) build at the version-pinned URL. Files under the
+ * version URL never change, unlike the mutable `main` channel, whose
+ * bundle changed twice in December 2026 alone. As in the documented
+ * usage, the script is loaded with a plain <script> tag and no
+ * Subresource Integrity hash — an SRI pin on `main` broke the loader
+ * on every Geolonia update. To move to a newer MachGL, review the new
+ * version and bump the version in this URL.
  */
-export const MACHGL_SCRIPT_INTEGRITY =
-  "sha384-vlw4VmbHXXNEcSrI8gGUes4kKEKZC0Fb0jJ+j343TcZS7S4B2jT6lPXYms3uJ0ls";
+export const MACHGL_SCRIPT_BASE = "https://cdn.geolonia.com/machgl/v0.1.1/machgl.umd.js";
 
 /** Normalize an API key from configuration: surrounding whitespace is not part of the key. */
 export function normalizeApiKey(value: string): string {

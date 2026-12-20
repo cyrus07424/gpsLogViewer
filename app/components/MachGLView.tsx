@@ -9,7 +9,7 @@ import {
 } from "../lib/mapUtils";
 import type { Translations } from "../lib/i18n";
 import {
-  buildMachglScriptUrl, MACHGL_SCRIPT_INTEGRITY, normalizeApiKey,
+  buildMachglScriptUrl, normalizeApiKey,
   resolveMachglBasemap, type MachglBasemapId,
 } from "../lib/machgl";
 
@@ -23,10 +23,11 @@ const GEOLONIA_API_KEY = normalizeApiKey(process.env.NEXT_PUBLIC_GEOLONIA_API_KE
 /**
  * Minimal structural view of the MachGL runtime.
  *
- * Verified against the shipped MachGL bundle (embedVersion 0.1.1) served
- * from the CDN URL below: it registers a global `MachGL` namespace with
- * MapLibre-derived `Map`, `Marker`, `Popup`, `NavigationControl`,
- * `AttributionControl` and `LngLatBounds` classes. `MachGL.Map` accepts a
+ * Verified against the pinned v0.1.1 UMD bundle served from the CDN URL
+ * below: it registers a global `MachGL` namespace with MapLibre-derived
+ * `Map`, `Marker`, `Popup`, `NavigationControl` and `LngLatBounds`
+ * classes (no `AttributionControl` export — attribution is a Map
+ * constructor option instead). `MachGL.Map` accepts a
  * Geolonia style name (default `geolonia/basic-v2`) and an `apiKey` option,
  * and reads the key from the script URL's `geolonia-api-key` parameter when
  * the option is omitted. Only the subset this component uses is declared
@@ -54,7 +55,6 @@ interface MachglNamespace {
   Marker?: typeof maplibregl.Marker;
   Popup?: typeof maplibregl.Popup;
   NavigationControl?: typeof maplibregl.NavigationControl;
-  AttributionControl?: typeof maplibregl.AttributionControl;
   LngLatBounds?: typeof maplibregl.LngLatBounds;
 }
 
@@ -81,10 +81,8 @@ function loadMachgl(): Promise<MachglNamespace> {
     const script = document.createElement("script");
     script.id = "machgl-script";
     script.src = buildMachglScriptUrl(GEOLONIA_API_KEY);
-    // Execute only the reviewed bundle: if Geolonia replaces the CDN
-    // response, the integrity check fails and the script never runs.
-    script.integrity = MACHGL_SCRIPT_INTEGRITY;
-    script.crossOrigin = "anonymous";
+    // Plain script tag at the version-pinned URL, as in Geolonia's
+    // official documentation; no SRI (see MACHGL_SCRIPT_BASE).
     script.async = true;
     script.onload = () => {
       const started = Date.now();
@@ -162,7 +160,11 @@ export default function MachGLView({
         style: resolveMachglBasemap(basemapRef.current).style,
         ...(GEOLONIA_API_KEY ? { apiKey: GEOLONIA_API_KEY } : {}),
         center: [139.7671, 35.6812], zoom: 13, maxZoom: 22,
-        attributionControl: false,
+        // Use MachGL's built-in compact attribution: the pinned v0.1.1
+        // UMD build exports no AttributionControl class, and MapLibre's
+        // control is not compatible with MachGL's Map (its onAdd calls
+        // the MapLibre-internal _getUIString, which MachGL lacks).
+        attributionControl: { compact: true },
         // MachGL enables its own NavigationControl at the top-right by
         // default, where it collides with this viewer's engine switcher
         // and basemap selector. Disable the built-in one; the explicit
@@ -175,10 +177,11 @@ export default function MachGLView({
       setLoadError(error instanceof Error ? error.message : String(error));
       return;
     }
-    const NavigationControl = namespace.NavigationControl ?? maplibregl.NavigationControl;
-    const AttributionControl = namespace.AttributionControl ?? maplibregl.AttributionControl;
-    instance.addControl(new NavigationControl(), "bottom-right");
-    instance.addControl(new AttributionControl({ compact: true }), "bottom-right");
+    // Only MachGL's own controls are added: MapLibre's control classes
+    // rely on MapLibre Map internals that MachGL does not implement.
+    if (namespace.NavigationControl) {
+      instance.addControl(new namespace.NavigationControl(), "bottom-right");
+    }
     instance.on("error", (event) => {
       console.error("MachGL map error:", event.error);
       setLoadError(event.error.message);
