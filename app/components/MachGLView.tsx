@@ -9,7 +9,7 @@ import {
 } from "../lib/mapUtils";
 import type { Translations } from "../lib/i18n";
 import {
-  buildMachglScriptUrl, MACHGL_SCRIPT_INTEGRITY, normalizeApiKey,
+  buildMachglScriptUrl, normalizeApiKey,
   resolveMachglBasemap, type MachglBasemapId,
 } from "../lib/machgl";
 
@@ -81,10 +81,8 @@ function loadMachgl(): Promise<MachglNamespace> {
     const script = document.createElement("script");
     script.id = "machgl-script";
     script.src = buildMachglScriptUrl(GEOLONIA_API_KEY);
-    // Execute only the reviewed bundle: if Geolonia replaces the CDN
-    // response, the integrity check fails and the script never runs.
-    script.integrity = MACHGL_SCRIPT_INTEGRITY;
-    script.crossOrigin = "anonymous";
+    // Plain script tag at the version-pinned URL, as in Geolonia's
+    // official documentation; no SRI (see MACHGL_SCRIPT_BASE).
     script.async = true;
     script.onload = () => {
       const started = Date.now();
